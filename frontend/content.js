@@ -35,6 +35,7 @@ window.CSSU_CONTENT = {
   slides: [
     {
       id: "dcs-jacket-preorder", category: "DEPT. OF COMPUTER SCIENCE", theme: "build", art: "dcs-jacket-preorder-qr", isSample: false,
+      illustration: "varsity-jacket",
       title: ["CS Jacket", "Preorders"], accentLine: 1,
       description: "Subsidy for the first 600 eligible St. George CS student orders.",
       eventName: "CS Jacket Preorders", shortTitle: "CS Jacket Preorders", shortDetail: "Check Quercus for subsidy details",

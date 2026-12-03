@@ -165,7 +165,7 @@ The supplied CSSU Discord announcement gives Friday, November 27, 4–6 PM, BA21
 
 Bundled posters and their notices are eligible immediately (`startsAt: null`, `schedule: null`) until their exclusive end timestamps. Study Jam expired at `2026-11-20T19:00:00-05:00` and TA Healthcare Info Session expired at `2026-11-24T15:00:00-05:00`. Sweeten the Season ended at `2026-11-27T18:00:00-05:00` and the general meeting ended at `2026-11-29T15:30:00-05:00`. The jacket poster and try-on notice expire at `2026-12-18T17:00:00-05:00`, when the community standby poster returns. Earlier events remain listed above for reference.
 
-Posters with a local QR code use a matching caption from `QR_CAPTIONS` in `app.js`. The general meeting code opened the supplied Google Form. The jacket code opens the U of T Bookstore’s general preorder page, and the poster directs students to Quercus for subsidy eligibility. The jacket details come from the supplied DCS announcement and the Bookstore listing.
+Posters with a local QR code use a matching caption from `QR_CAPTIONS` in `app.js`. A QR slide can also set `illustration` to a bundled illustration from the allowlist. The jacket poster uses an illustrated varsity jacket as its main visual and a smaller code in the lower right for the U of T Bookstore’s general preorder page. The poster directs students to Quercus for subsidy eligibility. The jacket details come from the supplied DCS announcement and the Bookstore listing.
 
 Product `icon` values select local files from `assets/products/`: `cola`, `energy`, `bolt`, `chips`, `chocolate`, `icecream`, `gum`, and `mini-chocolate`. Coffee uses its own `coffee` SVG. Unknown values use the local `snack` fallback. Every visible item must retain a suitable picture.
 

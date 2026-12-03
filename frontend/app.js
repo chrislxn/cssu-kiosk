@@ -8,7 +8,7 @@
     ['fall-2026-general-meeting-qr', 'Scan to RSVP'],
     ['dcs-jacket-preorder-qr', 'Scan for general orders']
   ]);
-  const ART = ['code', 'play', 'build', 'microphone', 'world-food', ...QR_CAPTIONS.keys()];
+  const ILLUSTRATIONS = ['code', 'play', 'build', 'microphone', 'world-food', 'varsity-jacket'];
   const THEMES = ['code', 'play', 'build', 'fumbles', 'bytes'];
   const PRODUCT_ICONS = new Set(['coffee','cola','energy','bolt','chips','chocolate','icecream','gum','mini-chocolate']);
   let content, formatTime, formatDate, formatZone, formatSchedule;
@@ -46,7 +46,10 @@
     copy.slides.forEach(s => {
       text(s.id, 32, 'slide id'); if (ids.has(s.id)) throw Error('Slide IDs must be unique'); ids.add(s.id);
       if (s.isSample != null && typeof s.isSample !== 'boolean') throw Error('isSample must be a boolean');
-      if (!ART.includes(s.art) || !THEMES.includes(s.theme)) throw Error('Unknown art/theme');
+      if ((!ILLUSTRATIONS.includes(s.art) && !QR_CAPTIONS.has(s.art)) || !THEMES.includes(s.theme)) throw Error('Unknown art/theme');
+      if (s.illustration != null && (!QR_CAPTIONS.has(s.art) || !ILLUSTRATIONS.includes(s.illustration))) {
+        throw Error('An additional illustration requires a known QR code and illustration');
+      }
       if (!Array.isArray(s.title) || s.title.length !== 2) throw Error('Use two title lines');
       s.title.forEach(t => text(t, 22, 'title line'));
       if (![0, 1].includes(s.accentLine)) throw Error('accentLine must be 0 or 1');
@@ -112,17 +115,28 @@
       if (isSample) top.append(node('span','sample','SAMPLE EVENT'));
       const title = node('h1'); s.title.forEach((line,j) => title.append(node('span',j === s.accentLine ? 'accent':'',line)));
       const qrCaption = QR_CAPTIONS.get(s.art);
-      const art = node('img', qrCaption ? 'event-rsvp-code' : 'hero-art');
-      art.src = `assets/${s.art}.svg`;
-      art.alt = qrCaption ? `${s.eventName}. ${qrCaption}.` : '';
-      art.width = art.height = qrCaption ? 427 : 755;
-      let visual = art;
+      const illustration = qrCaption ? s.illustration : s.art;
+      slide.append(top, title, node('p', 'description', s.description));
+      if (illustration) {
+        const art = node('img', 'hero-art');
+        art.src = `assets/${illustration}.svg`;
+        art.alt = '';
+        art.width = art.height = qrCaption ? 590 : 755;
+        slide.append(art);
+      }
       if (qrCaption) {
-        visual = node('figure', 'event-rsvp');
-        visual.append(art, node('figcaption', '', qrCaption));
+        const qr = node('img', 'event-rsvp-code');
+        qr.src = `assets/${s.art}.svg`;
+        qr.alt = `${s.eventName}. ${qrCaption}.`;
+        qr.width = qr.height = illustration ? 196 : 427;
+        const figure = node('figure', 'event-rsvp');
+        figure.append(qr, node('figcaption', '', qrCaption));
+        if (illustration) slide.classList.add('has-illustration-and-qr');
+        slide.append(figure);
       }
       const details = node('div','event-details'); details.append(node('span','event-meta',s.meta));
-      slide.append(top,title,node('p','description',s.description),visual,details,node('span','event-tag',s.tag)); $('slides').append(slide);
+      slide.append(details, node('span', 'event-tag', s.tag));
+      $('slides').append(slide);
       const track = node('span','track'); track.append(node('span','fill')); $('slide-tracks').append(track);
     });
   }

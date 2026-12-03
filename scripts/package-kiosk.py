@@ -71,7 +71,10 @@ vm.runInContext(fs.readFileSync('frontend/content.js','utf8'),context);
 const content = context.window.CSSU_CONTENT;
 assert.equal(content.settings.serviceWorker,false);
 assert.equal(content.settings.persistContent,false);
-for (const slide of content.slides) assert(fs.existsSync(`frontend/assets/${slide.art}.svg`));
+for (const slide of content.slides) {
+  assert(fs.existsSync(`frontend/assets/${slide.art}.svg`));
+  if (slide.illustration) assert(fs.existsSync(`frontend/assets/${slide.illustration}.svg`));
+}
 for (const name of ['coffee','snack',...content.menu.map(item=>item.icon)])
   assert(fs.existsSync(`frontend/assets/products/${name}.svg`));
 assert.match(fs.readFileSync('frontend/index.html','utf8'), /<script\s+src="update\.js"\s+defer><\/script>/);

@@ -5,6 +5,10 @@
 .event-rsvp{position:absolute;z-index:2;top:233px;right:168px;margin:0;text-align:center}
 .event-rsvp-code{display:block;image-rendering:pixelated}
 .event-rsvp figcaption{margin-top:22px;font-size:30px;font-weight:700;color:var(--accent)}
+.has-illustration-and-qr .hero-art{width:590px;height:590px;right:89px;top:136px}
+.has-illustration-and-qr .event-rsvp{top:auto;right:115px;bottom:116px;display:flex;flex-direction:row-reverse;align-items:center;gap:16px}
+.has-illustration-and-qr .event-rsvp figcaption{width:170px;margin:0;text-align:right;font-size:22px;line-height:1.2}
+.has-illustration-and-qr .event-tag{left:82px;right:auto}
 .masthead .clock{position:absolute;left:50%;top:0;transform:translateX(-50%)}
 .community-invite{position:absolute;z-index:4;right:82px;top:30px;display:flex;flex-direction:row-reverse;align-items:center;gap:16px;color:var(--paper)}
 .discord-qr{display:block;width:148px;height:148px;flex:none;image-rendering:pixelated}
