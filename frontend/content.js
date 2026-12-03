@@ -34,6 +34,14 @@ window.CSSU_CONTENT = {
   ],
   slides: [
     {
+      id: "dcs-jacket-preorder", category: "DEPT. OF COMPUTER SCIENCE", theme: "build", art: "dcs-jacket-preorder-qr", isSample: false,
+      title: ["CS Jacket", "Preorders"], accentLine: 1,
+      description: "Subsidy for the first 600 eligible St. George CS student orders.",
+      eventName: "CS Jacket Preorders", shortTitle: "CS Jacket Preorders", shortDetail: "Check Quercus for subsidy details",
+      meta: "Order by Fri Dec 18 · 5 PM EST", tag: "CHECK QUERCUS FOR SUBSIDY",
+      startsAt: null, endsAt: "2026-12-18T17:00:00-05:00", schedule: null
+    },
+    {
       id: "sweeten-the-season", category: "CSSU · HOLIDAY SOCIAL", theme: "play", art: "play", isSample: false,
       title: ["Sweeten the", "Season"], accentLine: 1,
       description: "Decorate gingerbread cookies & houses.",
@@ -48,17 +56,10 @@ window.CSSU_CONTENT = {
       eventName: "CSSU Fall 2026 General Meeting", shortTitle: "CSSU General Meeting", shortDetail: "Members welcome · Scan to RSVP",
       meta: "Sun Nov 29 · 2:30–3:30 PM · BA3200", tag: "REFRESHMENTS PROVIDED",
       startsAt: null, endsAt: "2026-11-29T15:30:00-05:00", schedule: null
-    },
-    {
-      id: "ta-healthcare-info", category: "CUPE 3902 · INFO SESSION", theme: "fumbles", art: "microphone", isSample: false,
-      title: ["TA Healthcare", "Info Session"], accentLine: 1,
-      description: "Claims, benefits & CUPE/GSU insurance.",
-      eventName: "TA Healthcare Info Session", shortTitle: "TA Healthcare Info", shortDetail: "Pizza, veggie options & drinks",
-      meta: "Nov 24 · 2–3 PM · BA7231", tag: "PIZZA · VEGGIE OPTIONS",
-      startsAt: null, endsAt: "2026-11-24T15:00:00-05:00", schedule: null
     }
   ],
   announcements: [
+    { text: "CS Jacket try-ons (S and L) at the CS Undergraduate Office, BA4207, Mon–Fri 10 AM–4 PM. Questions? cs.undergrad@utoronto.ca", startsAt: null, endsAt: "2026-12-18T17:00:00-05:00", schedule: null },
     { text: "CSSU General Meeting · Sun Nov 29, 2:30–3:30 PM · BA3200 · RSVP for seating priority if space is limited.", startsAt: null, endsAt: "2026-11-29T15:30:00-05:00", schedule: null },
     { text: "Sweeten the Season · Fri Nov 27, 4–6 PM · BA2159 · Gingerbread decorating supplies provided. Limited spots. RSVP at luma.com/1q55urus.", startsAt: null, endsAt: "2026-11-27T18:00:00-05:00", schedule: null },
     { text: "CSSU Study Jam · Fri Nov 20, 5–7 PM · BA2159 · Snacks provided. Drop by anytime; no need to stay the full session.", startsAt: null, endsAt: "2026-11-20T19:00:00-05:00", schedule: null },

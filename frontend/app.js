@@ -4,8 +4,11 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const CACHE_KEY = 'cssu-signage:content:v1';
-  const RSVP_ART = new Set(['fall-2026-general-meeting-qr']);
-  const ART = ['code', 'play', 'build', 'microphone', 'world-food', ...RSVP_ART];
+  const QR_CAPTIONS = new Map([
+    ['fall-2026-general-meeting-qr', 'Scan to RSVP'],
+    ['dcs-jacket-preorder-qr', 'Scan for general orders']
+  ]);
+  const ART = ['code', 'play', 'build', 'microphone', 'world-food', ...QR_CAPTIONS.keys()];
   const THEMES = ['code', 'play', 'build', 'fumbles', 'bytes'];
   const PRODUCT_ICONS = new Set(['coffee','cola','energy','bolt','chips','chocolate','icecream','gum','mini-chocolate']);
   let content, formatTime, formatDate, formatZone, formatSchedule;
@@ -108,15 +111,15 @@
       const top = node('div','slide-top'); top.append(node('span','',s.category));
       if (isSample) top.append(node('span','sample','SAMPLE EVENT'));
       const title = node('h1'); s.title.forEach((line,j) => title.append(node('span',j === s.accentLine ? 'accent':'',line)));
-      const hasRsvp = RSVP_ART.has(s.art);
-      const art = node('img', hasRsvp ? 'event-rsvp-code' : 'hero-art');
+      const qrCaption = QR_CAPTIONS.get(s.art);
+      const art = node('img', qrCaption ? 'event-rsvp-code' : 'hero-art');
       art.src = `assets/${s.art}.svg`;
-      art.alt = hasRsvp ? `QR code for ${s.eventName} registration` : '';
-      art.width = art.height = hasRsvp ? 427 : 755;
+      art.alt = qrCaption ? `${s.eventName}. ${qrCaption}.` : '';
+      art.width = art.height = qrCaption ? 427 : 755;
       let visual = art;
-      if (hasRsvp) {
+      if (qrCaption) {
         visual = node('figure', 'event-rsvp');
-        visual.append(art, node('figcaption', '', 'Scan to RSVP'));
+        visual.append(art, node('figcaption', '', qrCaption));
       }
       const details = node('div','event-details'); details.append(node('span','event-meta',s.meta));
       slide.append(top,title,node('p','description',s.description),visual,details,node('span','event-tag',s.tag)); $('slides').append(slide);
