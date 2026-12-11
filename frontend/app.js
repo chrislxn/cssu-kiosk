@@ -6,7 +6,8 @@
   const CACHE_KEY = 'cssu-signage:content:v1';
   const QR_CAPTIONS = new Map([
     ['fall-2026-general-meeting-qr', 'Scan to RSVP'],
-    ['dcs-jacket-preorder-qr', 'Scan for general orders']
+    ['dcs-jacket-preorder-qr', 'Scan for general orders'],
+    ['office-operators-winter-2027-qr', 'Scan to apply']
   ]);
   const ILLUSTRATIONS = ['code', 'play', 'build', 'microphone', 'world-food', 'varsity-jacket'];
   const THEMES = ['code', 'play', 'build', 'fumbles', 'bytes'];

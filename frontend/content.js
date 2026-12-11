@@ -1,5 +1,5 @@
 /* EDIT THIS FILE, then reload. No build, API, or internet connection required.
-   Prices are supplied by the user; November events are from owner-supplied posters.
+   Prices and announcements are supplied by the user.
    isSample: false = verified event; omitted/true retains SAMPLE EVENT labeling.
    Keep titles to two short lines, descriptions under 110 characters.
    Dates: null = unrestricted; otherwise use ISO timestamps with explicit offsets.
@@ -34,6 +34,15 @@ window.CSSU_CONTENT = {
   ],
   slides: [
     {
+      id: "office-operators-winter-2027", category: "CSSU · WINTER 2027", theme: "code", art: "office-operators-winter-2027-qr", isSample: false,
+      illustration: "build",
+      title: ["Office", "Operators"], accentLine: 1,
+      description: "Volunteer at the CSSU Lounge and shop in BA2285.",
+      eventName: "CSSU Office Operators", shortTitle: "Office Operators", shortDetail: "Winter 2027 volunteer recruitment",
+      meta: "Apply by Jan 10, 2027 · 11:59 PM EST", tag: "APPLY EARLY · ROLLING REVIEW",
+      startsAt: null, endsAt: "2027-01-11T00:00:00-05:00", schedule: null
+    },
+    {
       id: "dcs-jacket-preorder", category: "DEPT. OF COMPUTER SCIENCE", theme: "build", art: "dcs-jacket-preorder-qr", isSample: false,
       illustration: "varsity-jacket",
       title: ["CS Jacket", "Preorders"], accentLine: 1,
@@ -41,14 +50,6 @@ window.CSSU_CONTENT = {
       eventName: "CS Jacket Preorders", shortTitle: "CS Jacket Preorders", shortDetail: "Check Quercus for subsidy details",
       meta: "Order by Fri Dec 18 · 5 PM EST", tag: "CHECK QUERCUS FOR SUBSIDY",
       startsAt: null, endsAt: "2026-12-18T17:00:00-05:00", schedule: null
-    },
-    {
-      id: "sweeten-the-season", category: "CSSU · HOLIDAY SOCIAL", theme: "play", art: "play", isSample: false,
-      title: ["Sweeten the", "Season"], accentLine: 1,
-      description: "Decorate gingerbread cookies & houses.",
-      eventName: "Sweeten the Season", shortTitle: "Gingerbread Decorating", shortDetail: "Supplies provided · Limited spots",
-      meta: "Nov 27 · 4–6 PM · BA2159", tag: "RSVP · luma.com/1q55urus",
-      startsAt: null, endsAt: "2026-11-27T18:00:00-05:00", schedule: null
     },
     {
       id: "fall-2026-general-meeting", category: "CSSU · FALL 2026", theme: "code", art: "fall-2026-general-meeting-qr", isSample: false,
@@ -60,6 +61,7 @@ window.CSSU_CONTENT = {
     }
   ],
   announcements: [
+    { text: "CSSU Office Operators · 1–2 hours per academic week in BA2285. Applications are reviewed as they come in, so apply early.", startsAt: null, endsAt: "2027-01-11T00:00:00-05:00", schedule: null },
     { text: "CS Jacket try-ons (S and L) at the CS Undergraduate Office, BA4207, Mon–Fri 10 AM–4 PM. Questions? cs.undergrad@utoronto.ca", startsAt: null, endsAt: "2026-12-18T17:00:00-05:00", schedule: null },
     { text: "CSSU General Meeting · Sun Nov 29, 2:30–3:30 PM · BA3200 · RSVP for seating priority if space is limited.", startsAt: null, endsAt: "2026-11-29T15:30:00-05:00", schedule: null },
     { text: "Sweeten the Season · Fri Nov 27, 4–6 PM · BA2159 · Gingerbread decorating supplies provided. Limited spots. RSVP at luma.com/1q55urus.", startsAt: null, endsAt: "2026-11-27T18:00:00-05:00", schedule: null },
