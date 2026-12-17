@@ -2,10 +2,10 @@
 
 > **Project:** CSSU Kiosk (also called CSSU Digital Signage)  
 > **Organization:** Computer Science Student Union (CSSU), University of Toronto  
-> **Repository:** https://github.com/chrislxn/cssu-kiosk  
+> **Repository:** https://github.com/cssu/cssu-kiosk
 > **Document scope:** Hardware, boot, operating system, graphics, networking, security, local hosting, deployment, systemd automation, logs, and recovery.  
 > **Out of scope:** Visual design, UI components, animation rules, typography, and other frontend design standards. These are documented separately.  
-> **Record assembled:** 2026-10-24
+> **Record assembled:** 2026-10-24. [Wi-Fi and maintenance update](#85-wi-fi) added 2026-12-17.
 
 **Important:** "CSSU Kiosk" and "CSSU Digital Signage" refer to the **same project and device**, not two separate installations. The word *kiosk* is the project's working name; its function is digital signage.
 
@@ -88,7 +88,7 @@ The offline-first objective is **partially demonstrated** by serving deployed fi
 ### 2.2 Architecture
 
 ```text
-                    GitHub: chrislxn/cssu-kiosk
+                    GitHub: cssu/cssu-kiosk
                                |
                          GitHub Releases
                           (kiosk.zip)
@@ -589,7 +589,7 @@ It completed on a 1920 x 1080, 30 fps H.264 High Profile sample with `Got EOS fr
 
 ### 8.1 Networking and remote administration
 
-The project used local networking, SSH, and Tailscale. A later Armbian login display included a Tailscale address. The precise Wi-Fi provisioning sequence was not preserved and must be checked on the live device.
+The project used local networking, SSH, and Tailscale. A later Armbian login display included a Tailscale address. See [Wi-Fi](#85-wi-fi) for the December 17 deployment and diagnostics.
 
 Useful diagnostics:
 
@@ -675,8 +675,66 @@ The case was found to press against the Orange Pi power button, risking accident
 
 ### 8.5 Wi-Fi
 
-**Updated Nov.13.2026**
-The 5Ghz Band got disabled due to unstable connection to the campus network. We haven't got further information yet but the evidence we have so far is pointing to the issue with driver of wireless adapter on this board.
+**Field update, 2026-12-17 · Orange Pi 3B V2.1 only.** This kiosk uses the AP6256 module (BCM4345/9, SDIO `02D0:A9BF`) with `brcmfmac` on Linux `6.18.57-current-rockchip64`. The [V1.1 board has a different wireless module](https://lists.infradead.org/pipermail/linux-arm-kernel/2024-June/938683.html). Check the board revision and SDIO ID before reusing this procedure. Keep the [V2.1 boot configuration](#4-installation-history-and-armbian-v21-boot-repair).
+
+#### What failed
+
+The November 13 test limited eduroam to 2.4 GHz through a runtime `freq_list`. That setting expired at reboot. On December 16 the recorder saw 5785 MHz before the outage. The first driver timeout appeared at 05:54:30 Toronto time, about 16 minutes before the DHCP lease was lost at 06:10:33.
+
+On December 17 we reproduced the failure on **one fixed 2.4 GHz BSSID** at 2462 MHz. Enterprise authentication succeeded. Direct HTTPS probes failed about 48 seconds later. At about 110 seconds the kernel logged `brcmf_proto_bcdc_msg failed w/status -110`, followed by station queries and scans timing out. The connection later recovered on the same AP. Neither 5 GHz nor a handoff was necessary to reproduce this incident. The underlying cause remains unconfirmed.
+
+After switching back to the hotspot, HTTPS and SSH worked while `iw` reported no link and the supplicant reported an all-zero BSSID. Compare the recorder, kernel log and actual traffic before classifying an outage.
+
+#### Firmware change and rollback
+
+| Image | Version | Firmware ID |
+|---|---|---|
+| Original generic SDIO image, retained | 7.45.96.2 (2017-06-16) | `01-1813af84` |
+| V2.1 override, loaded after reboot | 7.45.96.61 (2020-02-11) | `01-a41d86bd` |
+
+The installed `armbian-firmware` package already supplied `/lib/firmware/fw_bcm43456c5_ag.bin`. Its SHA-256 matched the [Orange Pi firmware image at the tested revision](https://github.com/orangepi-xunlong/firmware/blob/dc163b0ed2e0272d9ee31977a0e0a04884f0ae61/brcm/brcmfmac43456-sdio.bin). We copied it to the board-specific filename requested by the driver. The generic `brcmfmac43456-sdio.bin`, calibration data, kernel and DTB stayed unchanged.
+
+Verify the installed copy and the **running** version separately. The expected SHA-256 is `7978727a783db09f44de2e87b3348adf0fa0b1c6f85ee093545f94f0e57f180f`.
+
+```bash
+cat /proc/device-tree/model
+grep '^SDIO_ID=' /sys/bus/sdio/devices/*/uevent
+sha256sum /lib/firmware/brcm/brcmfmac43456-sdio.xunlong,orangepi-3b-v2.1.bin
+sudo journalctl -b -k -g 'Firmware: BCM|brcmf.*-110' --no-pager
+```
+
+A local five-minute rollback timer protected the first boot. We disarmed it after verifying SSH, HTTPS, firmware and monitoring. **It is no longer armed.** For manual recovery, arrange console or wired access first. Move only the V2.1 override out of the firmware directory, reboot and check the kernel log for the original firmware ID.
+
+```bash
+sudo mv -n /lib/firmware/brcm/brcmfmac43456-sdio.xunlong,orangepi-3b-v2.1.bin /root/cssu-wifi-v2.1.disabled.bin
+```
+
+Confirm the source path is absent before rebooting. If the destination already exists, choose a new backup name.
+
+**Verification window.** The updated image passed the same fixed-AP test and loaded again after the package-maintenance reboot. At 13:35 Toronto time, the first 12 minutes of that boot contained 25 `ONLINE` samples, one `IPV4_MISSING` sample and zero `brcmfmac` timeouts. Earlier failures sometimes took nearly an hour. Check subsequent boots and at least 48 hours of logs before declaring a lasting fix.
+
+#### Network selection and monitoring
+
+1. The configured recovery hotspot has priority 30. While on eduroam, the kiosk scans about every 30 seconds and requests reassociation when it sees a fresh matching hotspot. It skips extra scans while on the hotspot.
+2. Eduroam has priority 10. The deployed Netplan entry in `/etc/netplan/90-cssu-eduroam.yaml` restricts it to 2.4 GHz. Startup hooks keep the enterprise certificate and domain checks and apply the saved BSSID from `/var/lib/cssu-wifi-policy/pin`.
+3. When the pin is absent for at least ten minutes with repeated successful scans showing alternatives, the policy tries another 2.4 GHz enterprise AP in signal order. It saves a replacement only after association, IPv4 and an HTTPS probe succeed. A failed trial restores the previous pin. A visible AP with broken upstream connectivity or a hung driver does not qualify as a missing AP.
+
+The policy script is `/usr/local/libexec/cssu-prefer-hotspot.py`. Hotspot switching was observed on the device. Repeated repinning and failed trials were simulated. A real AP replacement remains untested.
+
+```bash
+systemctl is-active cssu-net-recorder.service cssu-prefer-hotspot.timer
+sudo journalctl -b -u cssu-prefer-hotspot.service -u netplan-wpa-wlan0.service -u systemd-networkd --no-pager -n 80
+sudo tail -n 10 /var/lib/cssu-net-recorder/events.jsonl
+curl -sS http://127.0.0.1:8765/healthz
+```
+
+The recorder writes rotating samples and events under `/var/lib/cssu-net-recorder/`. Keep raw data on the device. Redact identifiers before sharing excerpts.
+
+#### Distinguishing display health from connectivity
+
+During this test, `/healthz` returned HTTP 503 even though the network and Chromium were running. Chromium had moved to a separate systemd application scope. The deployed `/opt/cssu-health/health.py` now recognizes that scope while checking the owner, direct Cage parent, kiosk flag and page URL. The corrected endpoint returned HTTP 200 and `CSSU_KIOSK_OK`. The local homepage on port 8080 alone cannot verify the monitoring endpoint or its external access policy.
+
+See [the Debian package update](#144-package-maintenance-on-2026-12-17) for the subsequent maintenance reboot.
 
 ---
 
@@ -734,20 +792,22 @@ The exact production unit is the source of truth for console allocation, depende
 The updater uses the public repository:
 
 ```text
-REPO="chrislxn/cssu-kiosk"
+REPO="cssu/cssu-kiosk"
 BASE="/srv/cssu-kiosk"
 ASSET="kiosk.zip"
 ```
 
 Published releases are available at:
 
-https://github.com/chrislxn/cssu-kiosk/releases
+https://github.com/cssu/cssu-kiosk/releases
 
 The archive is deployed to a version-specific directory and made active via the `current` symlink. The archive is expected to contain a working `index.html` and supporting assets. A subsequent updater revision dealt with archives containing a nested top-level directory rather than `index.html` at the archive root.
 
 **Release format is an operational interface.** Maintain it consistently, and validate archives before publishing.
 
 ### 10.2 Updater behavior observed in testing
+
+On 2026-12-17 we updated `/usr/local/bin/cssu-update` after the repository transfer. It queries `https://api.github.com/repos/cssu/cssu-kiosk/releases/latest` and compares `tag_name` with the target of `/srv/cssu-kiosk/current` (`releases/<tag>`). It checks for an exact match. A different tag can trigger deployment even if the version number is lower. The new endpoint and the deployed symlink both identified `v2026.12.4`, so the verification run exited successfully without downloading an archive.
 
 The previous deployment tests reported the following:
 
@@ -781,14 +841,14 @@ cssu-update.timer
 /usr/local/bin/cssu-update
 ```
 
-The updater service was reported running as `User=cssu`, `Group=cssu`. The timer was **confirmed enabled** and observed on a **30-minute** schedule. Later the operator asked whether it could run every **5 minutes**. The supplied record does not confirm that the 5-minute change was finally made.
+Verified on 2026-12-17. The service runs as `cssu:cssu`. The enabled timer uses `OnBootSec=2min` and `OnUnitInactiveSec=5min`. The next check is scheduled five minutes after the last run finishes.
 
-Check before documenting a definitive interval:
+Inspect the installed schedule:
 
 ```bash
 sudo systemctl cat cssu-update.service cssu-update.timer
 systemctl list-timers --all | grep cssu-update
-systemctl show cssu-update.timer -p OnBootUSec -p OnUnitActiveUSec -p AccuracyUSec
+systemctl show cssu-update.timer -p TimersMonotonic -p AccuracyUSec
 ```
 
 Manually initiate one check:
@@ -812,7 +872,7 @@ The local webpage contains an `update.js` component (the release ZIP also includ
 
 There are **two independent intervals**:
 
-- **Host timer:** When the system downloads/checks for new GitHub releases (observed 30 minutes; later 5-minute proposal unresolved).
+- **Host timer:** Check GitHub two minutes after boot and five minutes after each run finishes.
 - **Browser poll:** When the already running browser notices local `version.txt` changed (observed 10 seconds).
 
 Reducing the browser poll does **not** make the host check GitHub more frequently, and vice versa. Verify the current frontend file if its polling behavior has since changed.
@@ -841,10 +901,12 @@ The project uses **systemd units and timers** for unattended operation. Some tim
 | Unit(s) | Recorded purpose | Historical schedule | Evidence |
 |---|---|---|---|
 | `cssu-kiosk.service` | Start Cage and Chromium | At boot / service restarts | Later enabled/running |
-| `cssu-update.service`, `cssu-update.timer` | Download and deploy Releases | Initially ~2 min after boot, every 30 min | Timer enabled; OTA v0.2 and v0.3 succeeded; 5-min proposal unresolved |
+| `cssu-update.service`, `cssu-update.timer` | Check the latest release | 2 min after boot, 5 min after completion | Enabled and verified 2026-12-17 |
+| `cssu-net-recorder.service` | Record Wi-Fi evidence | Continuous | Enabled |
+| `cssu-prefer-hotspot.timer` | Check network selection and AP pin | Every 30 sec | Enabled |
 | `cssu-log-clean.service`, `cssu-log-clean.timer` | Rotate/vacuum journald | Daily **04:50** | Timer reported enabled |
 | `cssu-reboot.service`, `cssu-reboot.timer` | Scheduled system reboot | Daily **05:00** America/Toronto | Timer reported enabled; final unit content needs export |
-| `cssu-healthcheck.service`, `cssu-healthcheck.timer` | Detect stuck signage and recover | Proposed every **2 min** | Designed, installation unconfirmed |
+| `cssu-healthcheck.service`, `cssu-healthcheck.timer` | Detect stuck signage and recover | 3 min after boot, then 2 min after completion | Enabled and observed 2026-12-17 |
 | `orangepi-temp.service` | CPU/GPU temperatures to journal | Proposed every **30 sec** | Instructions supplied, running status unconfirmed |
 | `nginx.service` | Local content server | At boot | Enabled |
 | `fail2ban.service` | SSH brute-force protection | At boot | Loaded and queried |
@@ -859,7 +921,7 @@ systemctl cat cssu-update.timer
 systemctl list-timers --all --no-pager
 ```
 
-The question about increasing the frequency to 5 minutes did not, by itself, change the system. Even if a 5-minute interval is lightweight for this machine, confirm the actual installed timer.
+The December 17 check confirmed the five-minute interval. See [the deployed timer](#104-systemd-updater-unit-and-timer).
 
 ### 11.2 Daily journal cleanup
 
@@ -889,9 +951,9 @@ timedatectl
 
 Scheduled reboot should not be the only response to an application failure. The display unit itself should have an appropriate restart policy, verified using `systemctl cat`.
 
-### 11.4 Healthcheck design (not yet confirmed installed)
+### 11.4 Local display health check
 
-The discussed policy was:
+The installed timer and script were inspected on 2026-12-17. The original recovery design was:
 
 - Run approximately every **2 minutes**.
 - Require **3 consecutive failures** before considering a reboot.
@@ -903,13 +965,13 @@ The discussed policy was:
 /var/lib/cssu-healthcheck/last-reboot
 ```
 
-A potential script path was:
+Installed script:
 
 ```text
 /usr/local/sbin/cssu-healthcheck
 ```
 
-The material available **does not establish** the final conditions checked, its complete script, timer activation, or a successful self-recovery test. A status row describing it as *deployed* would be inaccurate without further evidence.
+The timer was enabled and successful runs were logged. It checks the local Nginx page, Cage and Chromium. It can pass during an internet outage. Full recovery after a forced failure remains untested. The separate [HTTP health endpoint](#distinguishing-display-health-from-connectivity) reports individual checks.
 
 Inspect:
 
@@ -1164,6 +1226,10 @@ Do not remove Orange Pi/Armbian-specific repository definitions casually; they m
 4. Avoid unconstrained kernel/bootloader upgrades on a known fragile board configuration.
 5. Restart or reboot only within an agreed maintenance window.
 6. Validate startup, network, local server, GPU/display, and timers after changes.
+
+### 14.4 Package maintenance on 2026-12-17
+
+We upgraded 44 Debian packages, including Chromium `156.0.8078.149`, OpenSSL `3.5.10-1~deb13u1`, Nginx `1.26.3-3+deb13u12` and APT `3.0.4`. After reboot, the display, health endpoint, tunnel, Wi-Fi recorder and selection timer were active. Only the Rockchip kernel image and DTB were held in APT. U-Boot, BSP, packaged firmware, wireless tools, Tailscale and cloudflared were excluded from this update. Recheck `apt-mark showhold` before future maintenance.
 
 ---
 
@@ -1424,7 +1490,7 @@ Use this checklist to decide when the system documentation can honestly be label
 - [ ] Export the **actual** `cssu-kiosk.service` and `/etc/pam.d/cssu-kiosk`.
 - [ ] Export and sanitize the exact Nginx site configuration.
 - [ ] Export `/usr/local/bin/cssu-update`, `cssu-update.service`, and the **actual** timer schedule.
-- [ ] Confirm whether the 5-minute OTA schedule was implemented or remained a proposal.
+- [x] Verified the five-minute OTA interval on 2026-12-17.
 - [ ] Confirm current deployed version: `v0.3` was last verified in the supplied device journal; `v0.4` was later visible in GitHub Releases.
 - [ ] Export `cssu-log-clean.*` and `cssu-reboot.*` units, including calendar timezone semantics.
 - [ ] Confirm whether `cssu-healthcheck.*` is actually installed and what it checks.
@@ -1455,6 +1521,8 @@ Use this checklist to decide when the system documentation can honestly be label
 
 ## 19. Provenance and change history
 
+**2026-12-17 · Production audit and maintenance.** Live SSH checks on Armbian Community 26.11.0-trunk.108 (Debian 13, Linux 6.18.57-current-rockchip64) informed [Wi-Fi and health diagnostics](#85-wi-fi), [release polling](#104-systemd-updater-unit-and-timer) and [package maintenance](#144-package-maintenance-on-2026-12-17). These changes were applied on the kiosk. The repository records the procedure and does not deploy the host scripts.
+
 ### 19.1 Evidence used to assemble this record
 
 This document was based on:
@@ -1464,7 +1532,7 @@ This document was based on:
 3. Directly supplied thermal-zone output, active/idle temperature readings, and the proposed temperature service.
 4. A read of the public GitHub repository on 2026-10-24: it contained a short README and MIT license, and a `v0.4` release containing `kiosk.zip`.
 
-Sources 1-3 are operator-provided development records. The documentation author did **not** log into the live device to retrieve current file contents. All open evidence gaps are marked.
+Sources 1-3 are operator-provided development records. The original October documentation author did **not** log into the live device to retrieve current file contents. All open evidence gaps are marked.
 
 ### 19.2 Condensed chronology
 
