@@ -734,6 +734,21 @@ The recorder writes rotating samples and events under `/var/lib/cssu-net-recorde
 
 During this test, `/healthz` returned HTTP 503 even though the network and Chromium were running. Chromium had moved to a separate systemd application scope. The deployed `/opt/cssu-health/health.py` now recognizes that scope while checking the owner, direct Cage parent, kiosk flag and page URL. The corrected endpoint returned HTTP 200 and `CSSU_KIOSK_OK`. The local homepage on port 8080 alone cannot verify the monitoring endpoint or its external access policy.
 
+#### Physical display check
+
+On 2026-12-17, `/opt/cssu-health/health.py` added `display` as the sixth health check. A machine passes this check when at least one DRM connector under `/sys/class/drm/card*-*` reports `status=connected` and `enabled=enabled` and provides a valid, parseable EDID. If no connector meets all three conditions, `checks.display` is false and `/healthz` returns HTTP 503. Any qualifying monitor or port can pass. The monitor model, vendor and serial number play no role in the result. The check reports what the driver sees and does not directly measure whether the screen is lit.
+
+`/status` lists connectors in the top-level `display` array and includes display diagnostics under `details.display`. The connector data includes its name, connection and enablement status, and parsed monitor metadata such as manufacturer ID, product ID, physical dimensions, monitor name and preferred resolution and refresh rate. EDID serial number strings are omitted. EDID text fields are limited in length and filtered to ASCII.
+
+After restarting `cssu-health.service`, the operator verified that local `/healthz` returned HTTP 200 with all six checks passing and that `/status` reported the attached display. The public health endpoint requires Cloudflare Access authentication and returns HTTP 403 for unauthenticated requests.
+
+```bash
+curl -sS -w '\\nHTTP %{http_code}\\n' http://127.0.0.1:8765/healthz
+curl -fsS http://127.0.0.1:8765/status | jq '{display, display_check: .details.display}'
+```
+
+The pre-change backup on the Kiosk is `/opt/cssu-health/health.py.bak.20261217`.
+
 See [the Debian package update](#144-package-maintenance-on-2026-12-17) for the subsequent maintenance reboot.
 
 ---
